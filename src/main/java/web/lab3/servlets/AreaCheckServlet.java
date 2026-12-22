@@ -12,7 +12,6 @@ import web.lab3.services.RequestValidator;
 import web.lab3.services.ResultStorage;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,13 +49,13 @@ public class AreaCheckServlet extends HttpServlet {
 
     private List<CheckResult> evaluateAllPoints(ParsedCoordinates coords) {
         List<CheckResult> results = new ArrayList<>();
-        for (BigDecimal x : coords.xValues()) {
+        for (double x : coords.xValues()) {
             results.add(evaluateSinglePoint(x, coords.y(), coords.r()));
         }
         return results;
     }
 
-    private CheckResult evaluateSinglePoint(BigDecimal x, BigDecimal y, BigDecimal r) {
+    private CheckResult evaluateSinglePoint(double x, double y, double r) {
         long startTime = System.nanoTime();
         boolean hit = areaChecker.isPointInArea(x, y, r);
         long elapsed = System.nanoTime() - startTime;

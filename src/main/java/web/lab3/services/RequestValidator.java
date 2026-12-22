@@ -3,30 +3,26 @@ package web.lab3.services;
 import jakarta.servlet.http.HttpServletRequest;
 import web.lab3.models.ParsedCoordinates;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class RequestValidator {
     private static final Pattern DECIMAL_PATTERN = Pattern.compile("^[+-]?(\\d+(\\.\\d+)?|\\.\\d+)$");
-    private static final List<BigDecimal> ALLOWED_RADII = List.of(
-            BigDecimal.valueOf(1),
-            BigDecimal.valueOf(2),
-            BigDecimal.valueOf(3),
-            BigDecimal.valueOf(4),
-            BigDecimal.valueOf(5));
+    private static final Set<Double> ALLOWED_RADII = Set.of(1.0, 2.0, 3.0, 4.0, 5.0);
 
     public ParsedCoordinates parseAndValidate(HttpServletRequest req) {
         String[] rawX = req.getParameterValues("x");
         String rawY = req.getParameter("y");
         String rawR = req.getParameter("r");
+        boolean fromGraph = "true".equals(req.getParameter("fromGraph"));
 
         validateRequiredParams(rawX, rawY, rawR);
 
-        List<BigDecimal> xValues = parseXValues(rawX);
-        BigDecimal y = parseBigDecimal(rawY, "Y");
-        BigDecimal r = parseAndValidateRadius(rawR);
+        List<Double> xValues = parseXValues(rawX);
+        double y = parseAndValidateY(rawY, fromGraph);
+        double r = parseAndValidateRadius(rawR);
 
         return new ParsedCoordinates(xValues, y, r);
     }
@@ -41,29 +37,65 @@ public class RequestValidator {
         return value == null || value.isBlank();
     }
 
-    private List<BigDecimal> parseXValues(String[] rawX) {
-        List<BigDecimal> values = new ArrayList<>(rawX.length);
+    private List<Double> parseXValues(String[] rawX) {
+        List<Double> values = new ArrayList<>(rawX.length);
         for (String item : rawX) {
-            values.add(parseBigDecimal(item, "X"));
+            values.add(parseDouble(item, "X"));
         }
         return values;
     }
 
-    private BigDecimal parseAndValidateRadius(String rawR) {
-        BigDecimal r = parseBigDecimal(rawR, "R");
-        if (!isAllowedRadius(r)) {
+    private double parseAndValidateY(String rawY, boolean fromGraph) {
+        String normalized = normalizeDecimalString(rawY, "Y");
+        if (!fromGraph && !isStrictlyBetweenMinus3And5(normalized)) {
+            throw new IllegalArgumentException("Координата Y должна находиться строго в интервале (-3 ... 5).");
+        }
+        return parseFiniteDouble(normalized, "Y");
+    }
+
+    private boolean isStrictlyBetweenMinus3And5(String raw) {
+        boolean isNegative = raw.startsWith("-");
+        String unsigned = (raw.startsWith("+") || raw.startsWith("-")) ? raw.substring(1) : raw;
+        String[] parts = unsigned.split("\\.", -1);
+        String intPart = parts[0].replaceFirst("^0+", "");
+        String fracPart = parts.length > 1 ? parts[1].replaceFirst("0+$", "") : "";
+
+        if (intPart.isEmpty() && fracPart.isEmpty()) {
+            return true;
+        }
+        if (intPart.isEmpty()) {
+            return true;
+        }
+        if (intPart.length() > 1) {
+            return false;
+        }
+        int digit = intPart.charAt(0) - '0';
+        return isNegative ? digit < 3 : digit < 5;
+    }
+
+    private double parseAndValidateRadius(String rawR) {
+        double r = parseDouble(rawR, "R");
+        if (!ALLOWED_RADII.contains(r)) {
             throw new IllegalArgumentException("Недопустимый радиус R. Допустимые значения: 1, 2, 3, 4, 5.");
         }
         return r;
     }
 
-    private boolean isAllowedRadius(BigDecimal r) {
-        return ALLOWED_RADII.stream().anyMatch(allowed -> allowed.compareTo(r) == 0);
+    private double parseDouble(String raw, String paramName) {
+        String normalized = normalizeDecimalString(raw, paramName);
+        return parseFiniteDouble(normalized, paramName);
     }
 
-    private BigDecimal parseBigDecimal(String raw, String paramName) {
-        String normalized = normalizeDecimalString(raw, paramName);
-        return new BigDecimal(normalized);
+    private double parseFiniteDouble(String normalized, String paramName) {
+        try {
+            double val = Double.parseDouble(normalized);
+            if (!Double.isFinite(val)) {
+                throw new IllegalArgumentException("Параметр " + paramName + " должен быть конечным числом.");
+            }
+            return val;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Параметр " + paramName + " не является корректным числом.");
+        }
     }
 
     private String normalizeDecimalString(String raw, String paramName) {
