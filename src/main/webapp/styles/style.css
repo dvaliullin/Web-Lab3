@@ -210,3 +210,38 @@ input[type="text"] {
 .actions {
     margin-top: 20px;
 }
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.page-btn {
+    padding: 6px 12px;
+    border: 1px solid #d0d7de;
+    background: #fff;
+    color: #222;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.page-btn:hover:not(:disabled):not(.active) {
+    background: #f0f3f7;
+}
+
+.page-btn.active {
+    background: #2f80ed;
+    color: #fff;
+    border-color: #2f80ed;
+    font-weight: bold;
+}
+
+.page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}

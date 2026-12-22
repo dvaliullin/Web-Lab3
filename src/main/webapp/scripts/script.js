@@ -2,6 +2,8 @@ const GRAPH_CONFIG = {
     rPx: 140
 };
 
+const PAGE_SIZE = 5;
+
 function showError(errorBox, message) {
     errorBox.textContent = message;
     errorBox.classList.remove("hidden");
@@ -26,18 +28,14 @@ function getSavedPointsFromTable() {
     }));
 }
 
-function getCheckedValues(name) {
-    return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'))
+function getCheckedXValues() {
+    return Array.from(document.querySelectorAll('input[name="x"]:checked'))
         .map(cb => cb.value);
 }
 
-function getSelectedRadii() {
-    return getCheckedValues("r").map(Number);
-}
-
 function getActiveRadius() {
-    const radii = getSelectedRadii();
-    return radii.length === 1 ? radii[0] : null;
+    const selected = document.querySelector('input[name="r"]:checked');
+    return selected ? Number(selected.value) : null;
 }
 
 function drawGraph(canvas, activeR, points) {
@@ -208,18 +206,14 @@ function validateY(yInput) {
 }
 
 function validateRadius(prefix) {
-    const selectedR = getSelectedRadii();
-    if (selectedR.length === 0) {
+    if (getActiveRadius() === null) {
         return prefix + "выберите значение радиуса R.";
-    }
-    if (selectedR.length > 1) {
-        return prefix + "выберите только одно значение радиуса R.";
     }
     return null;
 }
 
 function validateForm(yInput) {
-    if (getCheckedValues("x").length === 0) {
+    if (getCheckedXValues().length === 0) {
         return "Выберите хотя бы одно значение координаты X.";
     }
     return validateY(yInput) || validateRadius("");
@@ -242,7 +236,8 @@ function sendPointRequest(x, y, r) {
     const url = getContextPath() + "/controller"
         + "?x=" + encodeURIComponent(x.toFixed(4))
         + "&y=" + encodeURIComponent(y.toFixed(4))
-        + "&r=" + encodeURIComponent(r);
+        + "&r=" + encodeURIComponent(r)
+        + "&fromGraph=true";
     window.location.href = url;
 }
 
@@ -268,6 +263,53 @@ function handleCanvasClick(event, canvas, errorBox) {
     sendPointRequest(coords.x, coords.y, r);
 }
 
+function showTablePage(rows, page, pageSize) {
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize;
+    rows.forEach((row, index) => {
+        row.style.display = (index >= start && index < end) ? "" : "none";
+    });
+}
+
+function createPageButton(label, targetPage, isActive, isDisabled, onPageSelect) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = label;
+    btn.className = "page-btn" + (isActive ? " active" : "");
+    btn.disabled = isDisabled;
+    if (!isDisabled && !isActive) {
+        btn.addEventListener("click", () => onPageSelect(targetPage));
+    }
+    return btn;
+}
+
+function renderPaginationControls(container, totalPages, currentPage, onPageSelect) {
+    container.innerHTML = "";
+    container.appendChild(createPageButton("«", currentPage - 1, false, currentPage === 1, onPageSelect));
+
+    for (let page = 1; page <= totalPages; page++) {
+        container.appendChild(createPageButton(String(page), page, page === currentPage, false, onPageSelect));
+    }
+
+    container.appendChild(createPageButton("»", currentPage + 1, false, currentPage === totalPages, onPageSelect));
+}
+
+function initPagination(pageSize) {
+    const container = document.getElementById("pagination");
+    const rows = Array.from(document.querySelectorAll(".point-row"));
+    if (!container || rows.length === 0) {
+        return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const goToPage = (page) => {
+        showTablePage(rows, page, pageSize);
+        renderPaginationControls(container, totalPages, page, goToPage);
+    };
+
+    goToPage(1);
+}
+
 function initApp() {
     const form = document.getElementById("pointForm");
     const yInput = document.getElementById("yInput");
@@ -279,13 +321,14 @@ function initApp() {
 
     form.addEventListener("submit", e => handleFormSubmit(e, yInput, errorBox));
     canvas.addEventListener("click", e => handleCanvasClick(e, canvas, errorBox));
-    document.querySelectorAll('input[name="r"]').forEach(cb => {
-        cb.addEventListener("change", () => {
+    document.querySelectorAll('input[name="r"]').forEach(radio => {
+        radio.addEventListener("change", () => {
             clearError(errorBox);
             redraw();
         });
     });
 
+    initPagination(PAGE_SIZE);
     redraw();
 }
 

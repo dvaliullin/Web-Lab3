@@ -5,17 +5,16 @@
 
         <head>
             <meta charset="UTF-8">
-            <title>Лабораторная работа №3</title>
-            <link rel="stylesheet" href="${pageContext.request.contextPath}/styles/style.css">
+            <title>Лабораторная работа №3 — Проверка точки</title>
+            <link rel="stylesheet" href="${pageContext.request.contextPath}/styles/style.css?v=2">
         </head>
 
         <body>
             <div class="container">
                 <header class="header">
                     <h1>Лабораторная работа №3</h1>
-                    <p>Выполнил: <strong>Валиуллин Даниил</strong> | Группа: <strong>P3231</strong> | Вариант:
-                        <strong>83588680</strong>
-                    </p>
+                    <p>Студент: <strong>Валиуллин Даниил</strong> | Группа: <strong>P3231</strong> | Вариант:
+                        <strong>83588680</strong></p>
                 </header>
 
                 <div class="main-grid">
@@ -54,7 +53,7 @@
                                 <div class="checkbox-group">
                                     <c:forTokens items="1,2,3,4,5" delims="," var="rVal">
                                         <label class="checkbox-label">
-                                            <input type="checkbox" name="r" value="${rVal}"> ${rVal}
+                                            <input type="radio" name="r" value="${rVal}"> ${rVal}
                                         </label>
                                     </c:forTokens>
                                 </div>
@@ -69,7 +68,7 @@
                     <h2>История проверок</h2>
                     <c:choose>
                         <c:when test="${empty applicationScope.results}">
-                            <p>Проверок пока не было.</p>
+                            <p>Предыдущих проверок пока нет.</p>
                         </c:when>
                         <c:otherwise>
                             <table class="results-table">
@@ -97,12 +96,13 @@
                                     </c:forEach>
                                 </tbody>
                             </table>
+                            <div id="pagination" class="pagination"></div>
                         </c:otherwise>
                     </c:choose>
                 </section>
             </div>
 
-            <script src="${pageContext.request.contextPath}/scripts/script.js"></script>
+            <script src="${pageContext.request.contextPath}/scripts/script.js?v=4"></script>
         </body>
 
         </html>
